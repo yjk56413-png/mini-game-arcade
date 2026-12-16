@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Juicy Slash — A fast-paced HTML5 Canvas arcade fruit slicing mini-game with combos, particle effects, and responsive mouse & touch controls." />
+  <title>Juicy Slash — Arcade Fruit Slicing Game</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff5e7e'/%3E%3Cstop offset='100%25' stop-color='%23ff9a3c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2317122b'/%3E%3Cpath d='M14 40 A20 20 0 0 0 50 40 Z' fill='%232ed573'/%3E%3Cpath d='M18 40 A16 16 0 0 0 46 40 Z' fill='url(%23g)'/%3E%3Cpath d='M10 18 L54 44' stroke='%234ef2ff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="arcade-shell">
+    <!-- Top HUD Bar -->
+    <header class="hud" aria-label="Game status and controls">
+      <div class="hud-group hud-stats">
+        <div class="stat-pill stat-score" aria-live="polite">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="scoreValue">0</span>
+        </div>
+
+        <div class="stat-pill stat-best">
+          <span class="stat-label">BEST</span>
+          <span class="stat-value" id="bestScoreValue">0</span>
+        </div>
+
+        <div class="stat-pill stat-timer" id="timerPill" aria-live="polite">
+          <span class="stat-label">TIME</span>
+          <span class="stat-value" id="timerValue">60</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button
+          type="button"
+          class="btn btn-icon"
+          id="soundBtn"
+          aria-label="Toggle sound"
+          aria-pressed="true"
+          title="Sound On/Off (M)"
+        >
+          <svg class="icon icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <svg class="icon icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" />
+            <path d="M22 9l-6 6M16 9l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          <span class="btn-label-sm" id="soundLabel">Sound</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-control"
+          id="pauseBtn"
+          disabled
+          title="Pause or Resume (P)"
+        >
+          <svg class="icon" id="pauseIcon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1.5" fill="currentColor" />
+            <rect x="14" y="4" width="4" height="16" rx="1.5" fill="currentColor" />
+          </svg>
+          <svg class="icon hidden" id="resumeIcon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 4.5v15l12-7.5-12-7.5z" fill="currentColor" />
+          </svg>
+          <span id="pauseBtnText">Pause</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-control btn-restart"
+          id="restartHudBtn"
+          disabled
+          title="Restart Game (R)"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Restart</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main class="stage-wrapper">
+      <canvas id="gameCanvas" aria-label="Fruit slicing game arena"></canvas>
+
+      <!-- Dynamic Combo Banner -->
+      <div class="combo-toast hidden" id="comboToast" aria-hidden="true"></div>
+
+      <!-- Start Screen Overlay -->
+      <section class="overlay" id="startOverlay" aria-labelledby="gameTitle">
+        <div class="modal-card modal-start">
+          <div class="arcade-badge">ARCADE EDITION</div>
+          <h1 class="game-title" id="gameTitle">
+            <span class="title-accent">JUICY</span> SLASH
+          </h1>
+          <p class="game-subtitle">
+            Swipe across flying fruit with your mouse or finger to rack up combos before the 60-second clock runs out!
+          </p>
+
+          <div class="legend-grid" aria-label="Game guide">
+            <div class="legend-item">
+              <span class="legend-dot dot-fruit"></span>
+              <div>
+                <strong>Slice Fruits</strong>
+                <span>+10 to +20 pts each</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot dot-star"></span>
+              <div>
+                <strong>Starfruit Bonus</strong>
+                <span>+50 pts &amp; +3s time</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot dot-combo"></span>
+              <div>
+                <strong>Combo Slash</strong>
+                <span>3+ fruits in 1 swipe</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot dot-bomb"></span>
+              <div>
+                <strong>Avoid Bombs</strong>
+                <span>-20 pts &amp; breaks combo</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="startBtn">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 4.5v15l12-7.5-12-7.5z" fill="currentColor" />
+              </svg>
+              <span>Start Game</span>
+            </button>
+          </div>
+          <p class="controls-hint">
+            Desktop: Click &amp; drag to slice &bull; Mobile: Touch &amp; swipe &bull; Keys: P Pause, R Restart, M Sound
+          </p>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="pauseOverlay" aria-labelledby="pauseTitle">
+        <div class="modal-card modal-compact">
+          <div class="arcade-badge badge-amber">PAUSED</div>
+          <h2 class="modal-heading" id="pauseTitle">Take a Breather</h2>
+          <p class="game-subtitle">Your blade is sheathed and the countdown is frozen.</p>
+          <div class="modal-actions modal-actions-row">
+            <button type="button" class="btn btn-primary" id="resumeBtn">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 4.5v15l12-7.5-12-7.5z" fill="currentColor" />
+              </svg>
+              <span>Resume</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="pauseRestartBtn">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Restart</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section class="overlay hidden" id="gameOverOverlay" aria-labelledby="gameOverTitle">
+        <div class="modal-card">
+          <div class="arcade-badge badge-pink" id="newBestBadge">TIME'S UP!</div>
+          <h2 class="modal-heading" id="gameOverTitle">Round Complete</h2>
+
+          <div class="final-score-box">
+            <span class="final-score-label">FINAL SCORE</span>
+            <span class="final-score-number" id="finalScoreValue">0</span>
+            <span class="rank-pill" id="rankValue">Fresh Apprentice</span>
+          </div>
+
+          <div class="summary-grid">
+            <div class="summary-stat">
+              <span class="summary-label">Fruits Sliced</span>
+              <span class="summary-value" id="summaryFruits">0</span>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-label">Best Combo</span>
+              <span class="summary-value" id="summaryCombo">0x</span>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-label">Best Score</span>
+              <span class="summary-value" id="summaryBest">0</span>
+            </div>
+          </div>
+
+          <div class="modal-actions modal-actions-row">
+            <button type="button" class="btn btn-primary btn-lg" id="playAgainBtn">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Play Again</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>
